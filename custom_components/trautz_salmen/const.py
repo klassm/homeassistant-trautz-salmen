@@ -9,8 +9,8 @@ CONF_EMAIL = "email"
 CONF_AI_TASK_ENTITY = "ai_task_entity"
 
 # hass.data[DOMAIN] keys
-DATA_ENTRIES = "entries"
 DATA_IMAGES = "captcha_images"
+DATA_LOCK = "solve_lock"
 
 SERVICE_SOLVE = "solve"
 

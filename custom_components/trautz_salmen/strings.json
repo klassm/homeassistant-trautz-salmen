@@ -30,7 +30,16 @@
       }
     },
     "error": {
-      "invalid_email": "Invalid e-mail address"
+      "invalid_email": "Invalid e-mail address",
+      "duplicate_email": "This e-mail address is already used by another account"
+    }
+  },
+  "exceptions": {
+    "not_december": {
+      "message": "Today is not an Adventskalender day ({date})."
+    },
+    "solve_already_running": {
+      "message": "A solve call is already running."
     }
   }
 }

@@ -1,5 +1,13 @@
 # Trautz & Salmen Adventskalender Integration — Design & Plan
 
+> **Errata (2026-12-11, after code review):** This plan describes serving the
+> captcha to `ai_task` via `async_get_media_image`. That path does not work
+> in HA 2026.x: `ai_task` resolves attachments through
+> `media_source.async_resolve_media` and requires a local file path. The
+> shipped integration instead writes the captcha to a temp file and resolves
+> `media-source://trautz_salmen/<id>` to that path via `PlayMedia(..., path=...)`
+> in `media_source.py`.
+
 **Goal:** Custom Home Assistant integration that daily (Dec 1–24) solves the
 Adventskalender quiz at https://www.trautz-salmen.de, one entry per configured
 account (name + email), captcha and quiz answered by a configurable

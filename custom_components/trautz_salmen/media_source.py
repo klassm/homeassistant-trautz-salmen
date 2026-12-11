@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from homeassistant.components.media_source.models import (
     BrowseMediaSource,
-    MediaImage,
     MediaSource,
     MediaSourceItem,
+    PlayMedia,
 )
 from homeassistant.core import HomeAssistant
 
@@ -15,28 +17,24 @@ from .const import DATA_IMAGES, DOMAIN
 
 async def async_get_media_source(hass: HomeAssistant) -> MediaSource:
     """Set up the Trautz & Salmen media source."""
-    return TrautzSalmenMediaSource(hass)
+    return TrautzSalmenMediaSource(DOMAIN)
 
 
 class TrautzSalmenMediaSource(MediaSource):
-    """Serves in-memory captcha images; nothing browsable."""
+    """Resolves captcha temp files by id; nothing browsable."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
-        super().__init__(DOMAIN)
-        self.hass = hass
-
-    async def async_get_media_image(self, item: MediaSourceItem) -> MediaImage | None:
-        """Return the captcha image stored under item.identifier."""
-        content = (
-            self.hass.data.get(DOMAIN, {}).get(DATA_IMAGES, {}).get(item.identifier)
+    async def async_resolve_media(self, item: MediaSourceItem) -> PlayMedia:
+        """Return the captcha temp file stored under item.identifier."""
+        path: Path | None = (
+            item.hass.data.get(DOMAIN, {}).get(DATA_IMAGES, {}).get(item.identifier)
         )
-        if content is None:
-            return None
-        return MediaImage(content=content, mime_type="image/png")
-
-    async def async_resolve_media(self, item: MediaSourceItem):
-        """Not needed: the image is served via async_get_media_image."""
-        raise NotImplementedError
+        if path is None:
+            raise ValueError(f"Unbekanntes Captcha-Bild: {item.identifier}")
+        return PlayMedia(
+            url=f"media-source://{DOMAIN}/{item.identifier}",
+            mime_type="image/png",
+            path=path,
+        )
 
     async def async_browse_media(self, item: MediaSourceItem) -> BrowseMediaSource:
         """Empty folder so the media browser root keeps working."""
@@ -44,6 +42,8 @@ class TrautzSalmenMediaSource(MediaSource):
             title="Trautz & Salmen Adventskalender",
             domain=DOMAIN,
             identifier=None,
+            media_class="directory",
+            media_content_type="",
             can_play=False,
             can_expand=False,
             children=[],

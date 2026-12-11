@@ -1,6 +1,7 @@
 import pytest
 
 from custom_components.trautz_salmen.parser import (
+    MarkupError,
     SolveError,
     build_confirmation_data,
     door_url,
@@ -38,7 +39,7 @@ def test_build_confirmation_data(fixtures):
     door = parse_door_page(fixtures("page3.html"))
     data = dict(
         build_confirmation_data(
-            door.inputs, "Test Tester", "test@example.com", "B) 6", 4
+            door.inputs, "Test Tester", "test@example.com", "B) 6", "4"
         )
     )
     assert data["tx_powermail_pi1[field][name]"] == "Test Tester"
@@ -63,6 +64,24 @@ def test_parse_confirmation_page(fixtures):
 def test_parse_confirmation_page_error(fixtures):
     with pytest.raises(SolveError, match="Captcha"):
         parse_confirmation_page(fixtures("confirm.html"))
+
+
+def test_parse_door_page_without_form_is_markup_error(fixtures):
+    with pytest.raises(MarkupError):
+        parse_door_page(fixtures("final3.html"))
+
+
+def test_parse_door_page_rejects_offsite_action(fixtures):
+    html = fixtures("page3.html").replace(
+        'action="/adventskalender/10', 'action="https://evil.example/adventskalender/10'
+    )
+    with pytest.raises(MarkupError, match="absolute URL"):
+        parse_door_page(html)
+
+
+def test_parse_confirmation_page_unexpected_response_is_markup_error(fixtures):
+    with pytest.raises(MarkupError, match="Bestätigungsseite"):
+        parse_confirmation_page(fixtures("final3.html"))
 
 
 def test_is_success(fixtures):

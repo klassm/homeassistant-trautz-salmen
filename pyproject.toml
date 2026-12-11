@@ -3,11 +3,12 @@ name = "homeassistant-trautz-salmen"
 version = "0.1.0"
 description = "Home Assistant integration for the Trautz & Salmen Adventskalender quiz"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.13.2"
 license = { text = "MIT" }
 
 [project.optional-dependencies]
 dev = [
+    "homeassistant>=2025.9.0",
     "pytest>=8.0.0",
     "pytest-asyncio>=0.24.0",
     "aiohttp>=3.9.0",
@@ -34,8 +35,3 @@ target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]
-
-[dependency-groups]
-dev = [
-    "homeassistant>=2025.4.4",
-]

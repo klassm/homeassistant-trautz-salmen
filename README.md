@@ -25,7 +25,7 @@ The integration provides the action `trautz_salmen.solve`:
 | `submit` | `true` (default) submits; `false` only solves           |
 
 It solves for **all** configured accounts and returns
-`{"results": [{name, email, day, question, antwort, captcha, submitted, ok, error}]}`.
+`{"results": [{name, email, day, url, question, antwort, captcha, submitted, ok, error}]}`.
 
 ### Example automation
 

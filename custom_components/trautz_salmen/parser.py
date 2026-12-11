@@ -10,12 +10,21 @@ import re
 from dataclasses import dataclass
 
 from bs4 import BeautifulSoup
+from bs4.element import Tag
 
 from .const import CONFIRM_MARKER, ERROR_MARKER, SUCCESS_MARKER
 
 
 class SolveError(Exception):
     """Raised when a page does not look like expected."""
+
+
+class MarkupError(SolveError):
+    """Raised when a page does not look like expected.
+
+    Terminal: a retry with a fresh session cannot change the page, so
+    the solver must not retry these.
+    """
 
 
 @dataclass(slots=True)
@@ -51,7 +60,7 @@ def _normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
 
 
-def _form_inputs(form) -> list[tuple[str, str]]:
+def _form_inputs(form: Tag) -> list[tuple[str, str]]:
     inputs = []
     for tag in form.find_all("input"):
         if tag.get("type") == "submit":
@@ -64,26 +73,35 @@ def _form_inputs(form) -> list[tuple[str, str]]:
     return inputs
 
 
+def _site_path(value: str) -> str:
+    # Actions and image URLs come from the fetched page: keep them
+    # same-site paths so a compromised page cannot redirect our POSTs.
+    path = html_lib.unescape(value)
+    if not path.startswith("/"):
+        raise MarkupError(f"Unerwartete absolute URL: {path}")
+    return path
+
+
 def parse_door_page(page_html: str) -> DoorPage:
     """Parse a door page: question, form action, captcha image, all inputs."""
     soup = BeautifulSoup(page_html, "html.parser")
 
     form = soup.find("form", attrs={"name": "field"})
     if form is None:
-        raise SolveError("Kein Bewerbungsformular auf der Türseite gefunden")
+        raise MarkupError("Kein Bewerbungsformular auf der Türseite gefunden")
 
     question_el = soup.select_one(".frame-type-text .frame-inner p")
     if question_el is None:
-        raise SolveError("Quizfrage nicht gefunden")
+        raise MarkupError("Quizfrage nicht gefunden")
 
     captcha_img = soup.select_one("img.powermail_captchaimage")
     if captcha_img is None or not captcha_img.get("src"):
-        raise SolveError("Captcha-Bild nicht gefunden")
+        raise MarkupError("Captcha-Bild nicht gefunden")
 
     return DoorPage(
         question=_normalize(question_el.get_text(" ")),
-        form_action=html_lib.unescape(form["action"]),
-        captcha_path=html_lib.unescape(captcha_img["src"]),
+        form_action=_site_path(form["action"]),
+        captcha_path=_site_path(captcha_img["src"]),
         inputs=_form_inputs(form),
     )
 
@@ -93,7 +111,7 @@ def build_confirmation_data(
     name: str,
     email: str,
     antwort: str,
-    captcha: int | str,
+    captcha: str,
 ) -> list[tuple[str, str]]:
     """Fill the account data into the form inputs.
 
@@ -105,7 +123,7 @@ def build_confirmation_data(
         "[field][e_mail]": email,
         "[field][antwort]": antwort,
         "[field][datenschutzerklaerunggelesen]": "Ja",
-        "[field][captcha]": str(captcha),
+        "[field][captcha]": captcha,
         "[field][__hp]": "",
     }
     data = []
@@ -121,7 +139,8 @@ def build_confirmation_data(
 def parse_confirmation_page(page_html: str) -> ConfirmationPage:
     """Parse the confirmation page and return the final submit form.
 
-    Raises SolveError if the site rejected the input (e.g. wrong captcha).
+    Raises SolveError if the site rejected the input (e.g. wrong captcha)
+    and MarkupError if the page is not a confirmation page at all.
     """
     soup = BeautifulSoup(page_html, "html.parser")
 
@@ -133,7 +152,7 @@ def parse_confirmation_page(page_html: str) -> ConfirmationPage:
         raise SolveError("; ".join(errors) or "Formular wurde abgelehnt")
 
     if CONFIRM_MARKER not in page_html:
-        raise SolveError("Unerwartete Antwort statt Bestätigungsseite")
+        raise MarkupError("Unerwartete Antwort statt Bestätigungsseite")
 
     submit_form = None
     for form in soup.find_all("form", attrs={"name": "field"}):
@@ -141,10 +160,10 @@ def parse_confirmation_page(page_html: str) -> ConfirmationPage:
             submit_form = form
             break
     if submit_form is None:
-        raise SolveError("Absende-Formular nicht gefunden")
+        raise MarkupError("Absende-Formular nicht gefunden")
 
     return ConfirmationPage(
-        form_action=html_lib.unescape(submit_form["action"]),
+        form_action=_site_path(submit_form["action"]),
         inputs=_form_inputs(submit_form),
     )
 

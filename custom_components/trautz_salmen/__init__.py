@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import datetime as dt
-from collections.abc import Callable
+import asyncio
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import (
     HomeAssistant,
     ServiceCall,
@@ -15,13 +15,15 @@ from homeassistant.core import (
     SupportsResponse,
 )
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util import dt as dt_util
 
 from . import ai, solver
 from .const import (
     CONF_AI_TASK_ENTITY,
     CONF_EMAIL,
     CONF_NAME,
-    DATA_ENTRIES,
+    DATA_IMAGES,
+    DATA_LOCK,
     DOMAIN,
     SERVICE_SOLVE,
 )
@@ -37,62 +39,67 @@ SOLVE_SCHEMA = vol.Schema(
 type TrautzSalmenConfigEntry = ConfigEntry
 
 
+async def async_setup(hass: HomeAssistant, config: Any) -> bool:
+    """Register the solve service once for the whole integration."""
+    hass.data.setdefault(DOMAIN, {})[DATA_IMAGES] = {}
+    hass.data[DOMAIN][DATA_LOCK] = asyncio.Lock()
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SOLVE,
+        _async_solve,
+        schema=SOLVE_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    return True
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: TrautzSalmenConfigEntry
 ) -> bool:
     """Set up one account from a config entry."""
-    hass.data.setdefault(DOMAIN, {}).setdefault(DATA_ENTRIES, {})[entry.entry_id] = (
-        entry
-    )
-    if not hass.services.has_service(DOMAIN, SERVICE_SOLVE):
-        hass.services.async_register(
-            DOMAIN,
-            SERVICE_SOLVE,
-            _async_solve_handler(hass),
-            schema=SOLVE_SCHEMA,
-            supports_response=SupportsResponse.OPTIONAL,
-        )
     return True
 
 
 async def async_unload_entry(
     hass: HomeAssistant, entry: TrautzSalmenConfigEntry
 ) -> bool:
-    """Remove one account; drop the service with the last one."""
-    entries = hass.data[DOMAIN][DATA_ENTRIES]
-    entries.pop(entry.entry_id)
-    if not entries:
-        hass.services.async_remove(DOMAIN, SERVICE_SOLVE)
+    """Unload one account; the service stays for the remaining ones."""
     return True
 
 
-def _async_solve_handler(
-    hass: HomeAssistant,
-) -> Callable[[ServiceCall], Any]:
-    async def _async_solve(call: ServiceCall) -> ServiceResponse:
-        day = call.data.get("day")
-        if day is None:
-            now = dt.datetime.now()
-            if now.month != 12 or not 1 <= now.day <= 24:
-                raise ServiceValidationError(
-                    f"Heute ist kein Adventskalender-Tag ({now:%d. %B})"
-                )
-            day = now.day
-        submit = call.data.get("submit", True)
-
-        results = []
-        for entry in list(hass.data[DOMAIN][DATA_ENTRIES].values()):
-            account = Account(entry.data[CONF_NAME], entry.data[CONF_EMAIL])
-            entity_id = entry.data[CONF_AI_TASK_ENTITY]
-
-            async def _ai_solve(
-                question: str, captcha_bytes: bytes, _entity_id: str = entity_id
-            ) -> dict[str, Any]:
-                return await ai.async_solve(hass, _entity_id, question, captcha_bytes)
-
-            results.append(
-                await solver.solve_for_account(account, day, _ai_solve, submit)
+async def _async_solve(call: ServiceCall) -> ServiceResponse:
+    """Solve one day for every configured account."""
+    hass = call.hass
+    lock: asyncio.Lock = hass.data[DOMAIN][DATA_LOCK]
+    if lock.locked():
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="solve_already_running"
+        )
+    day = call.data.get("day")
+    if day is None:
+        now = dt_util.now()
+        if now.month != 12 or not 1 <= now.day <= 24:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="not_december",
+                translation_placeholders={"date": f"{now.day}.{now.month}."},
             )
-        return {"results": results}
+        day = now.day
+    submit = call.data["submit"]
 
-    return _async_solve
+    results = []
+    async with lock:
+        for entry in list(hass.config_entries.async_loaded_entries(DOMAIN)):
+            # An entry removed while an earlier account was solving is skipped.
+            if entry.state is not ConfigEntryState.LOADED:
+                continue
+            account = Account(entry.data[CONF_NAME], entry.data[CONF_EMAIL])
+            results.append(
+                await solver.solve_for_account(
+                    account,
+                    day,
+                    partial(ai.async_solve, hass, entry.data[CONF_AI_TASK_ENTITY]),
+                    submit,
+                )
+            )
+    return {"results": results}

@@ -30,7 +30,16 @@
       }
     },
     "error": {
-      "invalid_email": "Ungültige E-Mail-Adresse"
+      "invalid_email": "Ungültige E-Mail-Adresse",
+      "duplicate_email": "Diese E-Mail-Adresse ist bereits für einen anderen Account konfiguriert"
+    }
+  },
+  "exceptions": {
+    "not_december": {
+      "message": "Heute ist kein Adventskalender-Tag ({date})."
+    },
+    "solve_already_running": {
+      "message": "Es läuft bereits ein solve-Aufruf."
     }
   }
 }
