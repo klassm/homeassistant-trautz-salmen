@@ -12,7 +12,7 @@ from homeassistant.components.media_source.models import (
 )
 from homeassistant.core import HomeAssistant
 
-from .const import DATA_IMAGES, DOMAIN
+from .const import CAPTCHA_MIME_TYPE, DATA_IMAGES, DOMAIN, MEDIA_URI_PREFIX
 
 
 async def async_get_media_source(hass: HomeAssistant) -> MediaSource:
@@ -25,14 +25,14 @@ class TrautzSalmenMediaSource(MediaSource):
 
     async def async_resolve_media(self, item: MediaSourceItem) -> PlayMedia:
         """Return the captcha temp file stored under item.identifier."""
-        path: Path | None = (
-            item.hass.data.get(DOMAIN, {}).get(DATA_IMAGES, {}).get(item.identifier)
+        path: Path | None = item.hass.data[DOMAIN][DATA_IMAGES].get(
+            item.identifier
         )
         if path is None:
             raise ValueError(f"Unbekanntes Captcha-Bild: {item.identifier}")
         return PlayMedia(
-            url=f"media-source://{DOMAIN}/{item.identifier}",
-            mime_type="image/png",
+            url=f"{MEDIA_URI_PREFIX}{item.identifier}",
+            mime_type=CAPTCHA_MIME_TYPE,
             path=path,
         )
 

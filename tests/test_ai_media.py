@@ -41,8 +41,19 @@ class _FakeServices:
         return self._response
 
 
+def _make_hass():
+    """Fake hass with the executor bridge ai.async_solve needs."""
+
+    async def _exec(func, *args):
+        return func(*args)
+
+    return SimpleNamespace(
+        data={DOMAIN: {DATA_IMAGES: {}}}, async_add_executor_job=_exec
+    )
+
+
 async def test_async_solve_serves_and_cleans_temp_file():
-    hass = SimpleNamespace(data={DOMAIN: {DATA_IMAGES: {}}})
+    hass = _make_hass()
     hass.services = _FakeServices(hass, {"data": {"antwort": "B) 6", "captcha": 4}})
 
     result = await ai.async_solve(
@@ -62,6 +73,17 @@ async def test_async_solve_serves_and_cleans_temp_file():
     # …which is cleaned up afterwards, together with the registry entry.
     assert hass.data[DOMAIN][DATA_IMAGES] == {}
     assert not path.exists()
+
+
+async def test_async_solve_cannot_break_out_of_the_data_frame():
+    """A question full of dashes cannot forge the delimiter."""
+    hass = _make_hass()
+    hass.services = _FakeServices(hass, {"data": {"antwort": "B) 6", "captcha": 4}})
+
+    await ai.async_solve(hass, "ai_task.google_ai_task", "----- Frage?", b"png-bytes")
+
+    _, _, data = hass.services.calls[0]
+    assert "-----\n----- Frage?\n-----" in data["instructions"]
 
 
 async def test_media_source_resolves_registered_image(tmp_path):

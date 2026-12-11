@@ -10,10 +10,18 @@ CONF_AI_TASK_ENTITY = "ai_task_entity"
 
 # hass.data[DOMAIN] keys
 DATA_IMAGES = "captcha_images"
-DATA_LOCK = "solve_lock"
+DATA_RUNNING = "solve_running"
 
 SERVICE_SOLVE = "solve"
 
 SUCCESS_MARKER = "Vielen Dank für die Teilnahme"
 CONFIRM_MARKER = "Sind diese Werte richtig"
-ERROR_MARKER = "powermail_message_error"
+ERROR_LIST_SELECTOR = "ul.powermail_message_error"
+
+# Keys of the ai_task result dict shared between ai.py and solver.py.
+AI_ANTWORT = "antwort"
+AI_CAPTCHA = "captcha"
+
+MEDIA_URI_PREFIX = f"media-source://{DOMAIN}/"
+CAPTCHA_MIME_TYPE = "image/png"
+CAPTCHA_FILE_PREFIX = "trautz_salmen_captcha_"

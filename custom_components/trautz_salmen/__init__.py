@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import asyncio
 from functools import partial
+from pathlib import Path
+from tempfile import gettempdir
 from typing import Any
 
 import voluptuous as vol
@@ -19,11 +20,12 @@ from homeassistant.util import dt as dt_util
 
 from . import ai, solver
 from .const import (
+    CAPTCHA_FILE_PREFIX,
     CONF_AI_TASK_ENTITY,
     CONF_EMAIL,
     CONF_NAME,
     DATA_IMAGES,
-    DATA_LOCK,
+    DATA_RUNNING,
     DOMAIN,
     SERVICE_SOLVE,
 )
@@ -31,18 +33,19 @@ from .solver import Account
 
 SOLVE_SCHEMA = vol.Schema(
     {
-        vol.Optional("day"): vol.All(vol.Coerce(int), vol.Range(min=1, max=24)),
         vol.Optional("submit", default=True): bool,
     }
 )
-
-type TrautzSalmenConfigEntry = ConfigEntry
 
 
 async def async_setup(hass: HomeAssistant, config: Any) -> bool:
     """Register the solve service once for the whole integration."""
     hass.data.setdefault(DOMAIN, {})[DATA_IMAGES] = {}
-    hass.data[DOMAIN][DATA_LOCK] = asyncio.Lock()
+    # setdefault: a reload must not clobber the flag while a run is in flight.
+    hass.data[DOMAIN].setdefault(DATA_RUNNING, False)
+    for stale in Path(gettempdir()).glob(f"{CAPTCHA_FILE_PREFIX}*"):
+        # Orphaned captchas from a hard kill mid-solve.
+        await hass.async_add_executor_job(stale.unlink, True)
     hass.services.async_register(
         DOMAIN,
         SERVICE_SOLVE,
@@ -53,53 +56,54 @@ async def async_setup(hass: HomeAssistant, config: Any) -> bool:
     return True
 
 
-async def async_setup_entry(
-    hass: HomeAssistant, entry: TrautzSalmenConfigEntry
-) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up one account from a config entry."""
     return True
 
 
-async def async_unload_entry(
-    hass: HomeAssistant, entry: TrautzSalmenConfigEntry
-) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload one account; the service stays for the remaining ones."""
     return True
 
 
 async def _async_solve(call: ServiceCall) -> ServiceResponse:
-    """Solve one day for every configured account."""
+    """Solve today's door for every configured account."""
     hass = call.hass
-    lock: asyncio.Lock = hass.data[DOMAIN][DATA_LOCK]
-    if lock.locked():
+    now = dt_util.now()
+    if now.month != 12 or not 1 <= now.day <= 24:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="not_december",
+            translation_placeholders={"date": f"{now.day}.{now.month}."},
+        )
+    entries = [
+        entry
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN)
+        if entry.state is ConfigEntryState.LOADED
+    ]
+    if not entries:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="no_accounts"
+        )
+    if hass.data[DOMAIN][DATA_RUNNING]:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="solve_already_running"
         )
-    day = call.data.get("day")
-    if day is None:
-        now = dt_util.now()
-        if now.month != 12 or not 1 <= now.day <= 24:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="not_december",
-                translation_placeholders={"date": f"{now.day}.{now.month}."},
-            )
-        day = now.day
-    submit = call.data["submit"]
+    # No await between check and set, so the flag cannot be raced.
+    hass.data[DOMAIN][DATA_RUNNING] = True
 
     results = []
-    async with lock:
-        for entry in list(hass.config_entries.async_loaded_entries(DOMAIN)):
-            # An entry removed while an earlier account was solving is skipped.
-            if entry.state is not ConfigEntryState.LOADED:
-                continue
+    try:
+        for entry in entries:
             account = Account(entry.data[CONF_NAME], entry.data[CONF_EMAIL])
             results.append(
                 await solver.solve_for_account(
                     account,
-                    day,
+                    now.day,
                     partial(ai.async_solve, hass, entry.data[CONF_AI_TASK_ENTITY]),
-                    submit,
+                    call.data["submit"],
                 )
             )
+    finally:
+        hass.data[DOMAIN][DATA_RUNNING] = False
     return {"results": results}

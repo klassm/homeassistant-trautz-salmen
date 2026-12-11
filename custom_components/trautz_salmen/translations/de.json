@@ -38,8 +38,23 @@
     "not_december": {
       "message": "Heute ist kein Adventskalender-Tag ({date})."
     },
+    "no_accounts": {
+      "message": "Für den Trautz & Salmen Adventskalender sind keine Konten eingerichtet."
+    },
     "solve_already_running": {
       "message": "Es läuft bereits ein solve-Aufruf."
+    }
+  },
+  "services": {
+    "solve": {
+      "name": "Lösen",
+      "description": "Löst das heutige Adventskalender-Quiz für alle konfigurierten Konten (1.–24. Dezember). Mit submit=false wird die Antwort gelöst, aber nicht eingereicht.",
+      "fields": {
+        "submit": {
+          "name": "Absenden",
+          "description": "Antwort einreichen (false = nur lösen, nicht einreichen)."
+        }
+      }
     }
   }
 }

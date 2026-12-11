@@ -11,6 +11,7 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
+from homeassistant.components.ai_task.const import AITaskEntityFeature
 from homeassistant.core import callback
 from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 
@@ -21,7 +22,13 @@ STEP_USER_SCHEMA = vol.Schema(
         vol.Required(CONF_NAME): str,
         vol.Required(CONF_EMAIL): str,
         vol.Required(CONF_AI_TASK_ENTITY): EntitySelector(
-            EntitySelectorConfig(domain="ai_task")
+            EntitySelectorConfig(
+                domain="ai_task",
+                supported_features=[
+                    AITaskEntityFeature.GENERATE_DATA,
+                    AITaskEntityFeature.SUPPORT_ATTACHMENTS,
+                ],
+            )
         ),
     }
 )
@@ -86,7 +93,10 @@ class TrautzSalmenOptionsFlow(OptionsFlow):
                         break
             if not errors:
                 self.hass.config_entries.async_update_entry(
-                    self.config_entry, data=user_input
+                    self.config_entry,
+                    data=user_input,
+                    unique_id=email,
+                    title=f"{user_input[CONF_NAME]} <{user_input[CONF_EMAIL]}>",
                 )
                 return self.async_create_entry(title="", data={})
         return self.async_show_form(

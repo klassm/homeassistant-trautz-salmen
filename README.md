@@ -21,11 +21,13 @@ The integration provides the action `trautz_salmen.solve`:
 
 | field    | description                                            |
 | -------- | ------------------------------------------------------ |
-| `day`    | Adventskalender day (1–24), defaults to today in December |
-| `submit` | `true` (default) submits; `false` only solves           |
+| `submit` | Submit the answer (default `true`; `false` = dry run without final submit) |
 
 It solves for **all** configured accounts and returns
 `{"results": [{name, email, day, url, question, antwort, captcha, submitted, ok, error}]}`.
+
+Note: like any Home Assistant action, `trautz_salmen.solve` can be called by
+every authenticated HA user.
 
 ### Example automation
 
@@ -53,7 +55,7 @@ actions:
 
 ```bash
 uv sync --extra dev
-uv run ruff check --fix custom_components tests
-uv run ruff format custom_components tests
-uv run pytest tests/
+.venv/bin/ruff check custom_components tests
+.venv/bin/ruff format --check custom_components tests
+.venv/bin/python -m pytest tests/
 ```

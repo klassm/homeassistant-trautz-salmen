@@ -79,6 +79,13 @@ def test_parse_door_page_rejects_offsite_action(fixtures):
         parse_door_page(html)
 
 
+def test_parse_door_page_question_without_options_is_markup_error(fixtures):
+    """A decoy paragraph without answer options must not be solved."""
+    html = fixtures("page3.html").replace("A) 7", "7")
+    with pytest.raises(MarkupError, match="Antwortoptionen"):
+        parse_door_page(html)
+
+
 def test_parse_confirmation_page_unexpected_response_is_markup_error(fixtures):
     with pytest.raises(MarkupError, match="Bestätigungsseite"):
         parse_confirmation_page(fixtures("final3.html"))

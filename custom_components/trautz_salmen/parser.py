@@ -12,18 +12,18 @@ from dataclasses import dataclass
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
-from .const import CONFIRM_MARKER, ERROR_MARKER, SUCCESS_MARKER
+from .const import CONFIRM_MARKER, ERROR_LIST_SELECTOR, SUCCESS_MARKER
 
 
 class SolveError(Exception):
-    """Raised when a page does not look like expected."""
+    """Raised when a retryable failure happened (wrong captcha, HTTP error)."""
 
 
 class MarkupError(SolveError):
-    """Raised when a page does not look like expected.
+    """Raised when a retry cannot change the outcome.
 
-    Terminal: a retry with a fresh session cannot change the page, so
-    the solver must not retry these.
+    Terminal: deterministic page shape or a failure after the final POST
+    began, so the solver must not retry these.
     """
 
 
@@ -45,15 +45,14 @@ class ConfirmationPage:
     inputs: list[tuple[str, str]]
 
 
+# Door slugs verified against the live site in Dec 2026: days 1 and 2
+# are published at the site root, day 17 as "17-1".
+_SPECIAL_DOOR_URLS = {1: "/1", 2: "/2", 17: "/adventskalender/17-1"}
+
+
 def door_url(day: int) -> str:
     """Return the door page path for the given day."""
-    if day == 1:
-        return "/1"
-    if day == 2:
-        return "/2"
-    if day == 17:
-        return "/adventskalender/17-1"
-    return f"/adventskalender/{day}"
+    return _SPECIAL_DOOR_URLS.get(day, f"/adventskalender/{day}")
 
 
 def _normalize(text: str) -> str:
@@ -94,12 +93,20 @@ def parse_door_page(page_html: str) -> DoorPage:
     if question_el is None:
         raise MarkupError("Quizfrage nicht gefunden")
 
+    question = _normalize(question_el.get_text(" "))
+    if "A)" not in question:
+        # Without the option markers we likely grabbed a decoy paragraph
+        # and would silently submit a wrong answer.
+        raise MarkupError("Quizfrage ohne Antwortoptionen")
+    if len(question) > 2000:
+        raise MarkupError("Quizfrage ungewöhnlich lang")
+
     captcha_img = soup.select_one("img.powermail_captchaimage")
     if captcha_img is None or not captcha_img.get("src"):
         raise MarkupError("Captcha-Bild nicht gefunden")
 
     return DoorPage(
-        question=_normalize(question_el.get_text(" ")),
+        question=question,
         form_action=_site_path(form["action"]),
         captcha_path=_site_path(captcha_img["src"]),
         inputs=_form_inputs(form),
@@ -144,12 +151,12 @@ def parse_confirmation_page(page_html: str) -> ConfirmationPage:
     """
     soup = BeautifulSoup(page_html, "html.parser")
 
-    if ERROR_MARKER in page_html:
-        errors = [
-            _normalize(li.get_text(" "))
-            for li in soup.select("ul.powermail_message_error li")
-        ]
-        raise SolveError("; ".join(errors) or "Formular wurde abgelehnt")
+    # DOM lookup, not a substring check: the class name also appears in
+    # the site's client-side assets and would misclassify good pages.
+    error_list = soup.select_one(ERROR_LIST_SELECTOR)
+    if error_list is not None:
+        errors = [_normalize(li.get_text(" ")) for li in error_list.find_all("li")]
+        raise SolveError("; ".join(errors)[:500] or "Formular wurde abgelehnt")
 
     if CONFIRM_MARKER not in page_html:
         raise MarkupError("Unerwartete Antwort statt Bestätigungsseite")

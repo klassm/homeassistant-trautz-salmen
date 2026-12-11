@@ -1,21 +1,7 @@
 solve:
-  name: Solve
-  description: >-
-    Solve the Adventskalender quiz for all configured accounts. Defaults to
-    today's door in December; submit=false answers without submitting.
   fields:
-    day:
-      name: Day
-      description: Adventskalender day (1-24). Defaults to today in December.
-      example: 11
-      selector:
-        number:
-          min: 1
-          max: 24
-          mode: box
     submit:
-      name: Submit
-      description: Submit the answer (false = solve only, no submission).
+      required: false
       default: true
       selector:
         boolean: null
