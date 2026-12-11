@@ -25,9 +25,7 @@ class TrautzSalmenMediaSource(MediaSource):
 
     async def async_resolve_media(self, item: MediaSourceItem) -> PlayMedia:
         """Return the captcha temp file stored under item.identifier."""
-        path: Path | None = item.hass.data[DOMAIN][DATA_IMAGES].get(
-            item.identifier
-        )
+        path: Path | None = item.hass.data[DOMAIN][DATA_IMAGES].get(item.identifier)
         if path is None:
             raise ValueError(f"Unbekanntes Captcha-Bild: {item.identifier}")
         return PlayMedia(

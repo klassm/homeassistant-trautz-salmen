@@ -277,9 +277,7 @@ async def test_solve_for_account_gives_up_on_empty_answer(
     assert posts == []
 
 
-async def test_solve_for_account_rejects_oversized_captcha(
-    aiohttp_server, fixtures
-):
+async def test_solve_for_account_rejects_oversized_captcha(aiohttp_server, fixtures):
     """A plausibility cap beats parsing a multi-megabyte 'captcha'."""
     app, posts = _make_app(
         fixtures, "final3.html", captcha_body=b"x" * (MAX_CAPTCHA_BYTES + 1)

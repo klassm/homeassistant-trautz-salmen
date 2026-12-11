@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Trautz & Salmen Adventskalender",
+        "title": "Trautz & Salmen",
         "description": "Add a participant. One entry per e-mail address.",
         "data": {
           "name": "Name",
@@ -21,7 +21,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Trautz & Salmen Adventskalender",
+        "title": "Trautz & Salmen",
         "data": {
           "name": "Name",
           "email": "E-Mail address",
@@ -39,7 +39,7 @@
       "message": "Today is not an Adventskalender day ({date})."
     },
     "no_accounts": {
-      "message": "No accounts are configured for the Trautz & Salmen Adventskalender."
+      "message": "No accounts are configured for the Trautz & Salmen."
     },
     "solve_already_running": {
       "message": "A solve call is already running."

@@ -1,6 +1,6 @@
 {
   "domain": "trautz_salmen",
-  "name": "Trautz & Salmen Adventskalender",
+  "name": "Trautz & Salmen",
   "codeowners": ["@klassm"],
   "config_flow": true,
   "dependencies": ["media_source"],

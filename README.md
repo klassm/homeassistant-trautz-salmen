@@ -11,7 +11,7 @@ for every configured account — including the confirmation step.
 1. Add this repository to HACS as a custom repository.
 2. Restart Home Assistant.
 3. Settings → Devices & Services → Add Integration →
-   **Trautz & Salmen Adventskalender**.
+   **Trautz & Salmen**.
 4. Add one entry per account: name, e-mail address and the `ai_task` entity
    that solves the quiz. Multiple accounts = multiple entries.
 

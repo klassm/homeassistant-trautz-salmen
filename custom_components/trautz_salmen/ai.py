@@ -62,9 +62,7 @@ async def async_solve(
     image_id = uuid.uuid4().hex
     path: Path | None = None
     try:
-        path = await hass.async_add_executor_job(
-            _write_captcha_file, captcha_bytes
-        )
+        path = await hass.async_add_executor_job(_write_captcha_file, captcha_bytes)
         hass.data[DOMAIN][DATA_IMAGES][image_id] = path
         response = await hass.services.async_call(
             "ai_task",

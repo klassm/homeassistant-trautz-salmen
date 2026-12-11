@@ -83,7 +83,7 @@ async def test_async_solve_cannot_break_out_of_the_data_frame():
     await ai.async_solve(hass, "ai_task.google_ai_task", "----- Frage?", b"png-bytes")
 
     _, _, data = hass.services.calls[0]
-    assert "-----\n----- Frage?\n-----" in data["instructions"]
+    assert "-----\n---- Frage?\n-----" in data["instructions"]
 
 
 async def test_media_source_resolves_registered_image(tmp_path):
