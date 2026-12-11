@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.components.ai_task.const import AITaskEntityFeature
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -24,10 +23,14 @@ STEP_USER_SCHEMA = vol.Schema(
         vol.Required(CONF_AI_TASK_ENTITY): EntitySelector(
             EntitySelectorConfig(
                 domain="ai_task",
-                supported_features=[
-                    AITaskEntityFeature.GENERATE_DATA,
-                    AITaskEntityFeature.SUPPORT_ATTACHMENTS,
-                ],
+                # Under `filter` since HA 2026.12; the dotted strings are
+                # resolved by HA itself, so no ai_task import is needed here.
+                filter={
+                    "supported_features": [
+                        "ai_task.AITaskEntityFeature.GENERATE_DATA",
+                        "ai_task.AITaskEntityFeature.SUPPORT_ATTACHMENTS",
+                    ]
+                },
             )
         ),
     }

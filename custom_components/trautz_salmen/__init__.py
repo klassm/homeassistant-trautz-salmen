@@ -18,7 +18,6 @@ from homeassistant.core import (
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
 
-from . import ai, solver
 from .const import (
     CAPTCHA_FILE_PREFIX,
     CONF_AI_TASK_ENTITY,
@@ -29,7 +28,6 @@ from .const import (
     DOMAIN,
     SERVICE_SOLVE,
 )
-from .solver import Account
 
 SOLVE_SCHEMA = vol.Schema(
     {
@@ -68,6 +66,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def _async_solve(call: ServiceCall) -> ServiceResponse:
     """Solve today's door for every configured account."""
+    # Imported here so loading the config flow does not need the
+    # beautifulsoup4 requirement, which HA installs only at setup time.
+    from . import ai, solver
+    from .solver import Account
+
     hass = call.hass
     now = dt_util.now()
     if now.month != 12 or not 1 <= now.day <= 24:
