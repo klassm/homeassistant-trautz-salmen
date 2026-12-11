@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Trautz & Salmen Adventskalender",
+        "description": "Teilnehmer hinzufügen. Ein Eintrag pro E-Mail-Adresse.",
+        "data": {
+          "name": "Name",
+          "email": "E-Mail-Adresse",
+          "ai_task_entity": "KI-Aufgabe (AI Task), die Quiz und Captcha löst"
+        }
+      }
+    },
+    "error": {
+      "invalid_email": "Ungültige E-Mail-Adresse"
+    },
+    "abort": {
+      "already_configured": "Für diese E-Mail-Adresse existiert bereits ein Konto"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Trautz & Salmen Adventskalender",
+        "data": {
+          "name": "Name",
+          "email": "E-Mail-Adresse",
+          "ai_task_entity": "KI-Aufgabe (AI Task), die Quiz und Captcha löst"
+        }
+      }
+    },
+    "error": {
+      "invalid_email": "Ungültige E-Mail-Adresse"
+    }
+  }
+}

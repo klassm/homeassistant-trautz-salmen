@@ -1,0 +1,12 @@
+{
+  "domain": "trautz_salmen",
+  "name": "Trautz & Salmen Adventskalender",
+  "codeowners": ["@klassm"],
+  "config_flow": true,
+  "documentation": "https://github.com/klassm/homeassistant-trautz-salmen",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/klassm/homeassistant-trautz-salmen/issues",
+  "requirements": ["beautifulsoup4>=4.12.3"],
+  "version": "0.1.0"
+}
