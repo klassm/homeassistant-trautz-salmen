@@ -1,4 +1,4 @@
-solve:
+adventskalender_solve:
   fields:
     submit:
       required: false

@@ -17,7 +17,7 @@ for every configured account — including the confirmation step.
 
 ## Usage
 
-The integration provides the action `trautz_salmen.solve`:
+The integration provides the action `trautz_salmen.adventskalender_solve`:
 
 | field    | description                                            |
 | -------- | ------------------------------------------------------ |
@@ -26,7 +26,7 @@ The integration provides the action `trautz_salmen.solve`:
 It solves for **all** configured accounts and returns
 `{"results": [{name, email, day, url, question, antwort, captcha, submitted, ok, error}]}`.
 
-Note: like any Home Assistant action, `trautz_salmen.solve` can be called by
+Note: like any Home Assistant action, `trautz_salmen.adventskalender_solve` can be called by
 every authenticated HA user.
 
 ### Example automation
@@ -39,7 +39,7 @@ triggers:
     at: "07:00:00"
 actions:
   - delay: "{{ range(1, 3600) | random }}"
-  - action: trautz_salmen.solve
+  - action: trautz_salmen.adventskalender_solve
     response_variable: advent
   - action: notify.mobile_app_pixel_10_pro
     data:

@@ -42,11 +42,11 @@
       "message": "No accounts are configured for the Trautz & Salmen."
     },
     "solve_already_running": {
-      "message": "A solve call is already running."
+      "message": "adventskalender_solve is already running."
     }
   },
   "services": {
-    "solve": {
+    "adventskalender_solve": {
       "name": "Solve",
       "description": "Solve today's Adventskalender quiz for all configured accounts (December 1-24). With submit=false the answer is solved but not submitted.",
       "fields": {

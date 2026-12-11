@@ -42,11 +42,11 @@
       "message": "Für den Trautz & Salmen sind keine Konten eingerichtet."
     },
     "solve_already_running": {
-      "message": "Es läuft bereits ein solve-Aufruf."
+      "message": "adventskalender_solve läuft bereits."
     }
   },
   "services": {
-    "solve": {
+    "adventskalender_solve": {
       "name": "Lösen",
       "description": "Löst das heutige Adventskalender-Quiz für alle konfigurierten Konten (1.–24. Dezember). Mit submit=false wird die Antwort gelöst, aber nicht eingereicht.",
       "fields": {

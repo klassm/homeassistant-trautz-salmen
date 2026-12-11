@@ -12,7 +12,7 @@ CONF_AI_TASK_ENTITY = "ai_task_entity"
 DATA_IMAGES = "captcha_images"
 DATA_RUNNING = "solve_running"
 
-SERVICE_SOLVE = "solve"
+SERVICE_SOLVE = "adventskalender_solve"
 
 SUCCESS_MARKER = "Vielen Dank für die Teilnahme"
 CONFIRM_MARKER = "Sind diese Werte richtig"
