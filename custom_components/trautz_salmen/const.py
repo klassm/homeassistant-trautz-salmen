@@ -10,7 +10,7 @@ CONF_AI_TASK_ENTITY = "ai_task_entity"
 
 # hass.data[DOMAIN] keys
 DATA_IMAGES = "captcha_images"
-DATA_RUNNING = "solve_running"
+DATA_RUNNING = "adventskalender_solve_running"
 
 SERVICE_SOLVE = "adventskalender_solve"
 

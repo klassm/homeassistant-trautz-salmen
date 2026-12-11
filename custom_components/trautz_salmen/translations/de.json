@@ -41,7 +41,7 @@
     "no_accounts": {
       "message": "Für den Trautz & Salmen sind keine Konten eingerichtet."
     },
-    "solve_already_running": {
+    "adventskalender_solve_already_running": {
       "message": "adventskalender_solve läuft bereits."
     }
   },

@@ -41,7 +41,7 @@
     "no_accounts": {
       "message": "No accounts are configured for the Trautz & Salmen."
     },
-    "solve_already_running": {
+    "adventskalender_solve_already_running": {
       "message": "adventskalender_solve is already running."
     }
   },

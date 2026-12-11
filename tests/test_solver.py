@@ -11,7 +11,7 @@ from aiohttp.test_utils import TestServer
 from custom_components.trautz_salmen.solver import (
     MAX_CAPTCHA_BYTES,
     Account,
-    solve_for_account,
+    adventskalender_solve_for_account,
 )
 
 
@@ -93,9 +93,9 @@ async def good_ai_solve(question, captcha_bytes):
     return {"antwort": "B) 6", "captcha": 4}
 
 
-async def test_solve_for_account_submits(adventskalender_server):
+async def test_adventskalender_solve_for_account_submits(adventskalender_server):
     server, posts = adventskalender_server
-    result = await solve_for_account(
+    result = await adventskalender_solve_for_account(
         Account("Test Tester", "test@example.com"),
         10,
         good_ai_solve,
@@ -118,9 +118,9 @@ async def test_solve_for_account_submits(adventskalender_server):
     assert final[2]["fe_typo_user"] == "cook1"
 
 
-async def test_solve_for_account_dry_run(adventskalender_server):
+async def test_adventskalender_solve_for_account_dry_run(adventskalender_server):
     server, posts = adventskalender_server
-    result = await solve_for_account(
+    result = await adventskalender_solve_for_account(
         Account("Test Tester", "test@example.com"),
         10,
         good_ai_solve,
@@ -132,7 +132,9 @@ async def test_solve_for_account_dry_run(adventskalender_server):
     assert len(posts) == 1
 
 
-async def test_solve_for_account_retries_wrong_captcha(adventskalender_server):
+async def test_adventskalender_solve_for_account_retries_wrong_captcha(
+    adventskalender_server,
+):
     server, posts = adventskalender_server
     attempts = {"n": 0}
 
@@ -142,7 +144,7 @@ async def test_solve_for_account_retries_wrong_captcha(adventskalender_server):
             return {"antwort": "B) 6", "captcha": 999}
         return {"antwort": "B) 6", "captcha": 4}
 
-    result = await solve_for_account(
+    result = await adventskalender_solve_for_account(
         Account("Test Tester", "test@example.com"),
         10,
         flaky_ai_solve,
@@ -159,13 +161,15 @@ async def test_solve_for_account_retries_wrong_captcha(adventskalender_server):
     assert posts[2][2]["fe_typo_user"] == "cook2"
 
 
-async def test_solve_for_account_normalizes_captcha(adventskalender_server):
+async def test_adventskalender_solve_for_account_normalizes_captcha(
+    adventskalender_server,
+):
     server, posts = adventskalender_server
 
     async def stringy_ai_solve(question, captcha_bytes):
         return {"antwort": "B) 6", "captcha": " 4.0 "}
 
-    result = await solve_for_account(
+    result = await adventskalender_solve_for_account(
         Account("Test Tester", "test@example.com"),
         10,
         stringy_ai_solve,
@@ -176,13 +180,13 @@ async def test_solve_for_account_normalizes_captcha(adventskalender_server):
     assert posts[0][1]["tx_powermail_pi1[field][captcha]"] == "4"
 
 
-async def test_solve_for_account_gives_up(adventskalender_server):
+async def test_adventskalender_solve_for_account_gives_up(adventskalender_server):
     server, posts = adventskalender_server
 
     async def bad_ai_solve(question, captcha_bytes):
         return {"antwort": "B) 6", "captcha": 999}
 
-    result = await solve_for_account(
+    result = await adventskalender_solve_for_account(
         Account("Test Tester", "test@example.com"),
         10,
         bad_ai_solve,
@@ -195,14 +199,14 @@ async def test_solve_for_account_gives_up(adventskalender_server):
     assert len(posts) == 2
 
 
-async def test_solve_for_account_failed_final_submit_is_terminal(
+async def test_adventskalender_solve_for_account_failed_final_submit_is_terminal(
     aiohttp_server, fixtures
 ):
     """A rejected final submit must not be retried (no double entry)."""
     app, posts = _make_app(fixtures, "confirm.html")
     server = await aiohttp_server(app)
 
-    result = await solve_for_account(
+    result = await adventskalender_solve_for_account(
         Account("Test Tester", "test@example.com"),
         10,
         good_ai_solve,
@@ -214,14 +218,14 @@ async def test_solve_for_account_failed_final_submit_is_terminal(
     assert len(posts) == 2  # confirmation + one final POST, no retry
 
 
-async def test_solve_for_account_final_post_http_500_is_terminal(
+async def test_adventskalender_solve_for_account_final_post_http_500_is_terminal(
     aiohttp_server, fixtures
 ):
     """Even a 500 after the final POST must not trigger a second one."""
     app, posts = _make_app(fixtures, "final3.html", create_status=500)
     server = await aiohttp_server(app)
 
-    result = await solve_for_account(
+    result = await adventskalender_solve_for_account(
         Account("Test Tester", "test@example.com"),
         10,
         good_ai_solve,
@@ -233,7 +237,9 @@ async def test_solve_for_account_final_post_http_500_is_terminal(
     assert len(posts) == 2  # confirmation + one final POST, no retry
 
 
-async def test_solve_for_account_survives_ai_crash(adventskalender_server):
+async def test_adventskalender_solve_for_account_survives_ai_crash(
+    adventskalender_server,
+):
     """A HomeAssistantError from ai_task must not kill the run."""
     from homeassistant.exceptions import HomeAssistantError
 
@@ -244,7 +250,7 @@ async def test_solve_for_account_survives_ai_crash(adventskalender_server):
         calls["n"] += 1
         raise HomeAssistantError("Gemini is down")
 
-    result = await solve_for_account(
+    result = await adventskalender_solve_for_account(
         Account("Test Tester", "test@example.com"),
         10,
         crashing_ai_solve,
@@ -257,7 +263,7 @@ async def test_solve_for_account_survives_ai_crash(adventskalender_server):
     assert posts == []  # nothing was ever POSTed
 
 
-async def test_solve_for_account_gives_up_on_empty_answer(
+async def test_adventskalender_solve_for_account_gives_up_on_empty_answer(
     adventskalender_server,
 ):
     server, posts = adventskalender_server
@@ -265,7 +271,7 @@ async def test_solve_for_account_gives_up_on_empty_answer(
     async def empty_ai_solve(question, captcha_bytes):
         return {"antwort": "", "captcha": 4}
 
-    result = await solve_for_account(
+    result = await adventskalender_solve_for_account(
         Account("Test Tester", "test@example.com"),
         10,
         empty_ai_solve,
@@ -277,14 +283,16 @@ async def test_solve_for_account_gives_up_on_empty_answer(
     assert posts == []
 
 
-async def test_solve_for_account_rejects_oversized_captcha(aiohttp_server, fixtures):
+async def test_adventskalender_solve_for_account_rejects_oversized_captcha(
+    aiohttp_server, fixtures
+):
     """A plausibility cap beats parsing a multi-megabyte 'captcha'."""
     app, posts = _make_app(
         fixtures, "final3.html", captcha_body=b"x" * (MAX_CAPTCHA_BYTES + 1)
     )
     server = await aiohttp_server(app)
 
-    result = await solve_for_account(
+    result = await adventskalender_solve_for_account(
         Account("Test Tester", "test@example.com"),
         10,
         good_ai_solve,

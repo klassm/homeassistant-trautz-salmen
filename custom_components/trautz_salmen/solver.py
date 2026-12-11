@@ -46,7 +46,7 @@ class Account:
     email: str
 
 
-async def solve_for_account(
+async def adventskalender_solve_for_account(
     account: Account,
     day: int,
     ai_solve: AiSolve,

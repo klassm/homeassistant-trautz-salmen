@@ -37,7 +37,7 @@ SOLVE_SCHEMA = vol.Schema(
 
 
 async def async_setup(hass: HomeAssistant, config: Any) -> bool:
-    """Register the solve service once for the whole integration."""
+    """Register the adventskalender_solve action once for the whole integration."""
     hass.data.setdefault(DOMAIN, {})[DATA_IMAGES] = {}
     # setdefault: a reload must not clobber the flag while a run is in flight.
     hass.data[DOMAIN].setdefault(DATA_RUNNING, False)
@@ -47,7 +47,7 @@ async def async_setup(hass: HomeAssistant, config: Any) -> bool:
     hass.services.async_register(
         DOMAIN,
         SERVICE_SOLVE,
-        _async_solve,
+        _async_adventskalender_solve,
         schema=SOLVE_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
@@ -64,7 +64,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def _async_solve(call: ServiceCall) -> ServiceResponse:
+async def _async_adventskalender_solve(call: ServiceCall) -> ServiceResponse:
     """Solve today's door for every configured account."""
     # Imported here so loading the config flow does not need the
     # beautifulsoup4 requirement, which HA installs only at setup time.
@@ -90,7 +90,8 @@ async def _async_solve(call: ServiceCall) -> ServiceResponse:
         )
     if hass.data[DOMAIN][DATA_RUNNING]:
         raise ServiceValidationError(
-            translation_domain=DOMAIN, translation_key="solve_already_running"
+            translation_domain=DOMAIN,
+            translation_key="adventskalender_solve_already_running",
         )
     # No await between check and set, so the flag cannot be raced.
     hass.data[DOMAIN][DATA_RUNNING] = True
@@ -100,7 +101,7 @@ async def _async_solve(call: ServiceCall) -> ServiceResponse:
         for entry in entries:
             account = Account(entry.data[CONF_NAME], entry.data[CONF_EMAIL])
             results.append(
-                await solver.solve_for_account(
+                await solver.adventskalender_solve_for_account(
                     account,
                     now.day,
                     partial(ai.async_solve, hass, entry.data[CONF_AI_TASK_ENTITY]),
